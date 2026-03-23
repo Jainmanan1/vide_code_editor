@@ -1,0 +1,34 @@
+import React from 'react'
+import AddNewButton from '@/modules/dashboard/components/add-new'
+import AddRepo from '@/modules/dashboard/components/add-repo'
+import { getAllPlaygroundData } from '@/modules/dashboard/actions'
+import EmptyState from '@/modules/dashboard/components/empty-state'
+import ProjectTable from '@/modules/dashboard/components/project-table'
+const page =async () => {
+  const playgrounds = await getAllPlaygroundData();
+  return (
+    <div className="flex flex-col min-h-screen justify-start items-center mx-auto max-w-7xl px-4 py-10 ">
+      <div className="grid grid-cols-1 md:grid-cols-2 w-full gap-6">
+        <AddNewButton />
+        <AddRepo />
+      </div>
+
+      <div className="mt-10 flex flex-col justify-center items-center w-full">
+        {playgrounds?.length === 0 ? (
+          <EmptyState />
+        ) : (
+          // <ProjectTable
+          //   projects={playgrounds || []}
+          //   onDeleteProject={() => {}}
+          //   onUpdateProject={() => {}}
+          //   onDuplicateProject={() => {}}
+          //   onMarkasFavorite={()=>{}}
+          // />
+          ""
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default page
