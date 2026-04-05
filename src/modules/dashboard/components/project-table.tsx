@@ -1,5 +1,5 @@
 "use client";
-
+import MarkedToggleButton from "./marked-toggle";
 import Image from "next/image";
 import { format } from "date-fns";
 import type { Project } from "../types";
@@ -54,15 +54,20 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+type ActionResponse = Promise<{
+  success: boolean;
+  error?: string;
+  data?: any;
+} | void>;
+
 interface ProjectTableProps {
   projects: Project[];
   onUpdateProject?: (
     id: string,
     data: { title: string; description: string },
-  ) => Promise<void>;
-  onDeleteProject?: (id: string) => Promise<void>;
-  onDuplicateProject?: (id: string) => Promise<void>;
-  onMarkasFavorite?: (id: string) => Promise<void>;
+  ) => ActionResponse;
+  onDeleteProject?: (id: string) => ActionResponse;
+  onDuplicateProject?: (id: string) => ActionResponse;
 }
 
 interface EditProjectData {
@@ -75,44 +80,90 @@ export default function ProjectTable({
   onUpdateProject,
   onDeleteProject,
   onDuplicateProject,
-  onMarkasFavorite,
 }: ProjectTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+
+  const [editProject, setEditProject] = useState<Project | null>(null);
+  const [deleteProject, setDeleteProject] = useState<Project | null>(null);
+
   const [editData, setEditData] = useState<EditProjectData>({
     title: "",
     description: "",
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [favoutrie, setFavourite] = useState(false);
 
   const handleEditClick = (project: Project) => {
-    //    Write your logic here
+    setEditProject(project);
+    setEditData({
+      title: project.title,
+      description: project.description || "",
+    });
+    setEditDialogOpen(true);
   };
 
   const handleDeleteClick = async (project: Project) => {
-    //    Write your logic here
+    setDeleteProject(project);
+    setDeleteDialogOpen(true);
   };
 
   const handleUpdateProject = async () => {
-    //    Write your logic here
+    if (!editProject || !onUpdateProject || isLoading) {
+      return;
+    }
+    if (!editData.title.trim()) {
+      toast.error("Title cannot be empty");
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await onUpdateProject(editProject.id, editData);
+      toast.success("Project Update Successfully");
+      setEditDialogOpen(false);
+      setEditProject(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update project",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleMarkasFavorite = async (project: Project) => {
-    //    Write your logic here
-  };
 
   const handleDeleteProject = async () => {
-    //    Write your logic here
+    if (!deleteProject || !onDeleteProject || isLoading) return;
+
+    setIsLoading(true);
+    try {
+      await onDeleteProject(deleteProject.id);
+      toast.success("Project Deleted Successfully");
+      setDeleteDialogOpen(false);
+      setDeleteProject(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete project",
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleDuplicateProject = async (project: Project) => {
-    //    Write your logic here
+    if (!onDuplicateProject) return;
+    const toastId = toast.loading("Duplicating project...");
+    try {
+      await onDuplicateProject(project.id);
+      toast.success("Project duplicated", { id: toastId });
+    } catch (error) {
+      toast.error("Failed to duplicate", { id: toastId });
+    }
   };
 
-  const copyProjectUrl = (projectId: string) => {
-    //    Write your logic here
+  const copyProjectUrl = async (projectId: string) => {
+    const url = `${window.location.origin}/playground/${projectId}`;
+    await navigator.clipboard.writeText(url);
+    toast.success("URL copied to clipboard");
   };
 
   return (
@@ -159,30 +210,36 @@ export default function ProjectTable({
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full overflow-hidden">
                       <Image
-                        src={project.user.image || "/placeholder.svg"}
-                        alt={project.user.name}
+                        src={project.user?.image || "/placeholder.svg"}
+                        alt={project.user?.name || "username"}
                         width={32}
                         height={32}
                         className="object-cover"
                       />
                     </div>
-                    <span className="text-sm">{project.user.name}</span>
+                    <span className="text-sm">
+                      {project.user?.name || "Unknown"}
+                    </span>
                   </div>
                 </TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 cursor-pointer"
+                      >
                         <MoreHorizontal className="h-4 w-4" />
                         <span className="sr-only">Open menu</span>
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuItem asChild>
-                        {/* <MarkedToggleButton
-                          markedForRevision={project.Starmark[0]?.isMarked}
+                        <MarkedToggleButton
+                          markedForRevision={!!project.starmark?.length}
                           id={project.id}
-                        /> */}
+                        />
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link
@@ -279,6 +336,7 @@ export default function ProjectTable({
           </div>
           <DialogFooter>
             <Button
+              className="cursor-pointer"
               type="button"
               variant="outline"
               onClick={() => setEditDialogOpen(false)}
@@ -287,6 +345,7 @@ export default function ProjectTable({
               Cancel
             </Button>
             <Button
+              className="cursor-pointer"
               type="button"
               onClick={handleUpdateProject}
               disabled={isLoading || !editData.title.trim()}
@@ -303,7 +362,7 @@ export default function ProjectTable({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Project</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{selectedProject?.title}"? This
+              Are you sure you want to delete "{deleteProject?.title}"? This
               action cannot be undone. All files and data associated with this
               project will be permanently removed.
             </AlertDialogDescription>

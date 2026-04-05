@@ -190,6 +190,7 @@ const TemplateSelectionModal = ({
         hono: "HONO",
         angular: "ANGULAR",
       };
+      
       const template = templates.find((t) => t.id === selectedTemplate);
       onSubmit({
         title:projectName||`New ${template?.name} Project`,

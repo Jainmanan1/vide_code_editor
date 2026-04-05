@@ -8,8 +8,49 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import TemplateSelectionModel from "./template-selecting-model"
+import { createPlayground } from "../actions";
+import { fi } from "date-fns/locale";
+
 const AddNewButton = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<{
+    title: string;
+    template: "REACT" | "NEXTJS" | "EXPRESS" | "VUE" | "HONO" | "ANGULAR";
+    description?:string
+  } | null>(null);
+
+  const router= useRouter();
+
+  const handleSubmit = async(data:{
+     title: string;
+    template: "REACT" | "NEXTJS" | "EXPRESS" | "VUE" | "HONO" | "ANGULAR";
+    description?:string
+  })=>{
+    if(isLoading) return;
+    setIsLoading(true);
+    try {
+      
+      setSelectedProject(data);
+      const res = await createPlayground(data);
+      if(!res.success||!res.data?.id){
+        throw new Error(res?.error || "Failed to create playground");
+      }
+      toast.success("Playground Created Successfully");
+      setIsModalOpen(false);
+      router.push(`/playground/${res?.data?.id}`);
+      
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create playground",
+      );
+    }finally{
+      setIsLoading(false);
+    }
+    
+  }
+
+
 
   return (
     <>
@@ -53,11 +94,7 @@ const AddNewButton = () => {
       <TemplateSelectionModel
       isOpen = {isModalOpen}
       onClose = {()=>setIsModalOpen(false)}
-      onSubmit = {(data)=>{
-        console.log(data);
-        toast.success(`Creating ${data.title} project...`);
-        setIsModalOpen(false);
-      }}
+      onSubmit = {handleSubmit}
       />
     </>
   );

@@ -10,13 +10,13 @@ export default async function DashBoardLayout({children}:{children:React.ReactNo
     EXPRESS:"Database",
     VUE:"Compass",
     HONO:"FlameIcon",
-    ANGULAR :"Terminal"
+    ANGULAR:"Terminal"
    }
    const formattedPlaygroundData = (playgroundData ?? []).map((item) => ({
     id: item.id,
     name: item.title,
-    starred: false,
-    //todo:star
+    starred: item.starmark?.some((mark)=>mark.isMarked)||false,
+   
     icon: technologyIconMap[item.template] || "Code2",
   }));
     

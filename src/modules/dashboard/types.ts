@@ -1,24 +1,23 @@
-
+import { Templates } from "@prisma/client";
 
 export interface User {
-    id:string,
-    name:string,
-    email:string,
-    image:string,
-    role:string,
-    updateAt:Date,
-    createdAt:Date
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  role: string;
+  updatedAt: Date;
+  createdAt: Date;
 }
-
 
 export interface Project {
   id: string;
   title: string;
-  description: string;
-  template: string;
+  description: string | null;
+  template: Templates;
   createdAt: Date;
   updatedAt: Date;
   userId: string;
   user: User;
-  Starmark: { isMarked: boolean }[];
+  starmark?: { isMarked: boolean }[];
 }

@@ -1,7 +1,7 @@
 import React from 'react'
 import AddNewButton from '@/modules/dashboard/components/add-new'
 import AddRepo from '@/modules/dashboard/components/add-repo'
-import { getAllPlaygroundData } from '@/modules/dashboard/actions'
+import { deletePlayground, duplicatePlayground, editPlayground, getAllPlaygroundData } from '@/modules/dashboard/actions'
 import EmptyState from '@/modules/dashboard/components/empty-state'
 import ProjectTable from '@/modules/dashboard/components/project-table'
 const page =async () => {
@@ -17,14 +17,13 @@ const page =async () => {
         {playgrounds?.length === 0 ? (
           <EmptyState />
         ) : (
-          // <ProjectTable
-          //   projects={playgrounds || []}
-          //   onDeleteProject={() => {}}
-          //   onUpdateProject={() => {}}
-          //   onDuplicateProject={() => {}}
-          //   onMarkasFavorite={()=>{}}
-          // />
-          ""
+          <ProjectTable
+            projects={playgrounds || []}
+            onDeleteProject={deletePlayground}
+            onUpdateProject={editPlayground}
+            onDuplicateProject={duplicatePlayground}
+          />
+          
         )}
       </div>
     </div>
