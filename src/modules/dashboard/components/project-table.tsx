@@ -130,7 +130,6 @@ export default function ProjectTable({
     }
   };
 
-
   const handleDeleteProject = async () => {
     if (!deleteProject || !onDeleteProject || isLoading) return;
 
